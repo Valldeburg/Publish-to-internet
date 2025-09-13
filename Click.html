@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Game Clicker Kendaraan</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(135deg, #89f7fe, #66a6ff);
+      color: #333;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 15px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    #gameArea {
+      position: relative;
+      width: 100%;
+      height: 450px;
+      overflow: hidden;
+      border-top: 3px solid #333;
+      border-bottom: 3px solid #333;
+      background: #fefefe;
+    }
+
+    .vehicle {
+      position: absolute;
+      cursor: pointer;
+      width: 72px;
+      height: 72px;
+      transition: transform 0.2s;
+    }
+    .vehicle:hover {
+      transform: scale(1.15);
+    }
+
+    #infoPanel {
+      display: flex;
+      justify-content: space-around;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+    }
+
+    #infoPanel div {
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #45a049;
+    }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background: #fff;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: 12px;
+      width: 70%;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      animation: fadeIn 0.3s;
+    }
+
+    .close {
+      float: right;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .vehicle-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .vehicle-card {
+      background: #f9f9f9;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .locked {
+      opacity: 0.5;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+  </style>
+</head>
+<body>
+  <header>🚗 Game Clicker Kendaraan 🚀</header>
+
+  <div id="gameArea"></div>
+
+  <div id="infoPanel">
+    <div>Poin: <span id="points">0</span></div>
+    <div>Kendaraan Aktif: <span id="currentVehicle">Sepeda 🚲</span></div>
+    <button id="upgradeBtn">Upgrade / Lihat Kendaraan</button>
+  </div>
+
+  <!-- Modal -->
+  <div id="vehicleModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2>Koleksi Kendaraan</h2>
+      <div id="vehicleList" class="vehicle-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const vehicles = [
+      { name: "Sepeda 🚲", img: "https://img.icons8.com/emoji/512w/bicycle-emoji.png" , cost: 0, points: 1 },
+      { name: "Mobil 🚗", img: "https://img.icons8.com/emoji/96/automobile.png", cost: 20, points: 2 },
+      { name: "Bus 🚌", img: "https://img.icons8.com/emoji/512w/bus-emoji.png", cost: 50, points: 4 },
+      { name: "Pesawat ✈️", img: "https://img.icons8.com/emoji/512w/airplane-emoji.png", cost: 100, points: 8 },
+      { name: "Roket 🚀", img: "https://img.icons8.com/?size=192&id=bY5t0noHcfXn&format=png", cost: 200, points: 15 }
+    ];
+
+    let currentIndex = 0;
+    let unlocked = [vehicles[0]];
+    let points = 0;
+
+    const gameArea = document.getElementById("gameArea");
+    const pointsDisplay = document.getElementById("points");
+    const currentVehicleDisplay = document.getElementById("currentVehicle");
+    const upgradeBtn = document.getElementById("upgradeBtn");
+
+    const modal = document.getElementById("vehicleModal");
+    const closeModal = document.querySelector(".close");
+    const vehicleList = document.getElementById("vehicleList");
+
+    // Spawn kendaraan dengan animasi
+    function spawnVehicle(vehicle) {
+      const img = document.createElement("img");
+      img.src = vehicle.img;
+      img.className = "vehicle";
+
+      let x = Math.random() * (gameArea.clientWidth - 72);
+      let y = Math.random() * (gameArea.clientHeight - 72);
+      img.style.left = x + "px";
+      img.style.top = y + "px";
+
+      // Klik kendaraan
+      img.onclick = () => {
+        points += vehicle.points;
+        pointsDisplay.textContent = points;
+        img.remove();
+      };
+
+      gameArea.appendChild(img);
+
+      // Animasi gerakan halus
+      let dx = (Math.random() - 0.5) * 2;
+      let dy = (Math.random() - 0.5) * 2;
+      const moveInterval = setInterval(() => {
+        x += dx;
+        y += dy;
+        if (x < 0 || x > gameArea.clientWidth - 72) dx *= -1;
+        if (y < 0 || y > gameArea.clientHeight - 72) dy *= -1;
+        img.style.left = x + "px";
+        img.style.top = y + "px";
+      }, 30);
+
+      setTimeout(() => {
+        if (img.parentNode) img.remove();
+        clearInterval(moveInterval);
+      }, 5000);
+    }
+
+    // Loop spawn kendaraan acak
+    setInterval(() => {
+      const randomVehicle = unlocked[Math.floor(Math.random() * unlocked.length)];
+      spawnVehicle(randomVehicle);
+    }, 1200);
+
+    // Modal kendaraan
+    function renderVehicleList() {
+      vehicleList.innerHTML = "";
+      vehicles.forEach((v, i) => {
+        const card = document.createElement("div");
+        card.className = "vehicle-card";
+        if (!unlocked.includes(v)) card.classList.add("locked");
+        card.innerHTML = `
+          <img src="${v.img}" width="48"><br>
+          <strong>${v.name}</strong><br>
+          Poin/klik: ${v.points}<br>
+          Biaya: ${v.cost}
+          <br>
+          ${unlocked.includes(v) ? "<span style='color:green'>Unlocked</span>" : "<button onclick='unlockVehicle(" + i + ")'>Beli</button>"}
+        `;
+        vehicleList.appendChild(card);
+      });
+    }
+
+    function unlockVehicle(index) {
+      const nextVehicle = vehicles[index];
+      if (points >= nextVehicle.cost && !unlocked.includes(nextVehicle)) {
+        points -= nextVehicle.cost;
+        pointsDisplay.textContent = points;
+        unlocked.push(nextVehicle);
+        currentIndex = index;
+        currentVehicleDisplay.textContent = nextVehicle.name;
+        renderVehicleList();
+        alert("Selamat! Kamu unlock " + nextVehicle.name);
+      } else {
+        alert("Poin belum cukup!");
+      }
+    }
+
+    // Modal events
+    upgradeBtn.onclick = () => {
+      renderVehicleList();
+      modal.style.display = "block";
+    };
+    closeModal.onclick = () => { modal.style.display = "none"; };
+    window.onclick = (e) => { if (e.target == modal) modal.style.display = "none"; };
+  </script>
+</body>
+</html>
